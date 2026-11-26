@@ -5,5 +5,16 @@ public class PaymentMethodFactory {
         return new CreditCardPayment(cardNumber,cardHolderName);
     }
 
-    // TODO: create factories for PayPal and gift card
+    public static PaymentMethod createPaypalPayment(String email) {
+        return new PaypalPayment(email);
+    }
+
+    public static PaymentMethod createGiftCardPayment(String code, double balance) {
+        return new GiftCardPayment(code, balance);
+    }
+
+    public static PaymentMethod createCryptoPayment(String walletAddress, String password) {
+        return new CryptoPayment(walletAddress, password);
+    }
+
 }

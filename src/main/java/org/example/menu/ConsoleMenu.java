@@ -1,9 +1,7 @@
 package org.example.menu;
 
 import org.example.config.AppConfig;
-import org.example.model.Order;
-import org.example.model.OrderItem;
-import org.example.model.PaymentResult;
+import org.example.model.*;
 import org.example.payment.PaymentMethod;
 import org.example.payment.PaymentMethodFactory;
 import org.example.payment.PaymentProcessor;
@@ -13,43 +11,47 @@ import java.util.Scanner;
 public class ConsoleMenu {
     private final Scanner scanner = new Scanner(System.in);
     private final PaymentProcessor paymentProcessor = new PaymentProcessor();
-
     private Order currentOrder;
 
-    public void start(){
+    public void start() {
         AppConfig config = AppConfig.getInstance();
         System.out.println("Welcome to " + config.getApplicationName());
 
         boolean running = true;
-        while(running){
+        while (running) {
             printMenu();
-
+            try {
             int option = Integer.parseInt(scanner.nextLine());
 
-            switch (option){
+            switch (option) {
                 case 1 -> createOrder();
                 case 2 -> addItem();
-                case 3 -> viewOrder();
-                case 4 -> payOrder();
+                case 3 -> createDiscount();
+                case 4 -> viewOrder();
+                case 5 -> payOrder();
                 case 0 -> running = false;
                 default -> System.out.println("Invalid option");
             }
-        }
+        } catch (NumberFormatException e) {
+                System.out.println("please enter a number");
+            }
+    }
     }
 
-    private void createOrder(){
+    private void createOrder() {
         System.out.println("Customer name:");
         String customerName = scanner.nextLine();
-
         currentOrder = Order.builder()
                 .customerName(customerName)
                 .build();
         System.out.println("Order created for " + customerName);
     }
 
-    private void addItem(){
-        // TODO: check if order exists
-
+    private void addItem() {
+        if (currentOrder == null) {
+            System.out.println("Please create an order");
+            return;
+        }
         System.out.println("Item name:");
         String itemName = scanner.nextLine();
 
@@ -63,35 +65,40 @@ public class ConsoleMenu {
         System.out.println("Item added to order");
     }
 
-    private void viewOrder(){
-        // TODO: check if order exists
-
+    private void viewOrder() {
+        if (currentOrder == null) {
+            System.out.println("There is no order to view");
+            return;
+        }
         System.out.println("Customer: " + currentOrder.getCustomerName());
-        System.out.println("Status: " +  currentOrder.getStatus());
+        System.out.println("Status: " + currentOrder.getStatus());
         System.out.println("Items:");
 
-        for (OrderItem item : currentOrder.getItems()){
+        for (OrderItem item : currentOrder.getItems()) {
             System.out.println("- " + item);
         }
-
         System.out.println("Total: " + currentOrder.calculateTotal());
     }
 
-    private void payOrder(){
-        // TODO: check if order exists
-
+    private void payOrder() {
+        if (currentOrder == null) {
+            System.out.println("There is no order to pay");
+            return;
+        }
         System.out.println("""
                 Select payment method:
                 1. Credit Card
                 2. PayPal
                 3. Gift Card
+                4. Crypto
                 """);
         int option = Integer.parseInt(scanner.nextLine());
 
-        PaymentMethod paymentMethod = switch(option){
+        PaymentMethod paymentMethod = switch (option) {
             case 1 -> createCreditCardPayment();
             case 2 -> createPaypalPayment();
             case 3 -> createGiftCardPayment();
+            case 4 -> createCryptoPayment();
             default -> throw new IllegalArgumentException("Invalid payment method");
         };
 
@@ -99,32 +106,71 @@ public class ConsoleMenu {
         System.out.println(result.getMessage());
     }
 
-    private PaymentMethod createCreditCardPayment(){
+    private PaymentMethod createCreditCardPayment() {
         System.out.println("Card number:");
-        String cardNumber =  scanner.nextLine();
+        String cardNumber = scanner.nextLine();
 
         System.out.println("Card holder name:");
-        String cardHolderName =  scanner.nextLine();
+        String cardHolderName = scanner.nextLine();
 
-        return PaymentMethodFactory.createCreditCardPayment(cardNumber,cardHolderName);
+        return PaymentMethodFactory.createCreditCardPayment(cardNumber, cardHolderName);
     }
 
-    private  PaymentMethod createPaypalPayment(){
-        // TODO
-        return null;
+    private PaymentMethod createPaypalPayment() {
+        System.out.println("Email: ");
+        String email = scanner.nextLine();
+        return PaymentMethodFactory.createPaypalPayment(email);
     }
 
-    private PaymentMethod createGiftCardPayment(){
-        // TODO
-        return null;
+    private PaymentMethod createGiftCardPayment() {
+        System.out.println("Enter code: ");
+        String code = scanner.nextLine();
+        System.out.println("Enter balance: ");
+        double balance = Double.parseDouble(scanner.nextLine());
+        return PaymentMethodFactory.createGiftCardPayment(code, balance);
+    }
+
+    private PaymentMethod createCryptoPayment() {
+        System.out.println("Enter a wallet address: ");
+        String address = scanner.nextLine();
+        System.out.println("Enter password: ");
+        String password = scanner.nextLine();
+        return PaymentMethodFactory.createCryptoPayment(address, password);
+    }
+
+    private void createDiscount() {
+        if (currentOrder == null || currentOrder.getItems().isEmpty()) {
+            System.out.println("There is no items for discount");
+            return;
+        }
+        System.out.println("""
+                Select discount type:
+                1. percentage discount (10%)
+                2. fixed discount (20EUR)
+                3. no discount
+                """);
+        try {
+        int choose = Integer.parseInt(scanner.nextLine());
+                Discount selectedDiscount = switch (choose) {
+                    case 1 -> new PercentageDiscount("SALE10", 10);
+                    case 2 -> new FixedAmountDiscount("TEAM20", 20);
+                    case 3 -> new NoDiscount();
+                    default -> throw new IllegalArgumentException();
+                };
+                currentOrder.applyDiscount(selectedDiscount);
+                System.out.println("the price after discount is: " + currentOrder.calculateTotal());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Please enter the number between 1 and 3");
+            }
     }
 
     private void printMenu(){
         System.out.println("""
                 1. Create order
                 2. Add item to order
-                3. View order
-                4. Pay order
+                3. select a discount
+                4. View order
+                5. Pay order
                 0. Exit
                 """);
     }

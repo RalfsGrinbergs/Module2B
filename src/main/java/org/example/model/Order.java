@@ -16,18 +16,26 @@ public class Order {
     }
 
     public void addItem(OrderItem item){
-        // TODO: prevent adding items if order is already paid
-        items.add(item);
+        if(status == OrderStatus.PAID) {
+            System.out.println("The order is already paid");
+            return;
+        }
+            items.add(item);
     }
 
     public double calculateTotal(){
-        // TODO: calculate total from all order items (including discounts)
-        return 0;
+        double price= items.stream()
+                .mapToDouble(item -> item.getPrice() * item.getQuantity())
+                .sum();
+        return discount.apply(price);
     }
 
     public void markAsPaid(){
-        // TODO: validate order is not empty
-        this.status = OrderStatus.PAID;
+        if(items.isEmpty()) {
+            System.out.println("There is no items in this order");
+            return;
+        }
+            this.status = OrderStatus.PAID;
     }
 
     public void applyDiscount(Discount discount){
@@ -41,15 +49,19 @@ public class Order {
     public List<OrderItem> getItems() {
         return items;
     }
+
     public String getCustomerName() {
         return customerName;
     }
+
     public OrderStatus getStatus() {
         return status;
     }
+
     public static Builder builder(){
         return new Builder();
     }
+
     public static class Builder{
         private String customerName;
         private List<OrderItem> items = new ArrayList<>();
@@ -61,9 +73,17 @@ public class Order {
             this.items.add(item);
             return this;
         }
-        public Order build(){
-            // TODO: validate customerName
+        public Order build() {
+            try {
+                if (customerName.isBlank()) {
+                    throw new IllegalArgumentException();
+                }
+            } catch (IllegalArgumentException e) {
+                System.out.println("Name can't be empty");
+            }
             return new Order(this);
         }
-    }
-}
+            }
+        }
+
+

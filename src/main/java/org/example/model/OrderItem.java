@@ -19,4 +19,13 @@ public class OrderItem {
     public String toString(){
         return name + " x" + quantity + " = " + calculateTotal();
     }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public double getPrice() {
+        return price;
+    }
 }
+
