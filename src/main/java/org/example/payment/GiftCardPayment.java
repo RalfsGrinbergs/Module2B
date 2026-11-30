@@ -15,8 +15,12 @@ public class GiftCardPayment extends PaymentMethod{
     @Override
     public PaymentResult processPayment(double amount){
         if(balance < amount) {
-            return new PaymentResult(false, "the gift card balance is negative");
+            return new PaymentResult(false, "the gift card balance is smaller than price");
         }
         return new PaymentResult(true, "Paid " + amount + " using gift card");
+    }
+
+    public String getCode() {
+        return code;
     }
 }

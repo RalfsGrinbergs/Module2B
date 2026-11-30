@@ -2,11 +2,12 @@ package org.example.menu;
 
 import org.example.config.AppConfig;
 import org.example.model.*;
+import org.example.payment.GiftCardPayment;
 import org.example.payment.PaymentMethod;
 import org.example.payment.PaymentMethodFactory;
 import org.example.payment.PaymentProcessor;
 
-import java.util.Scanner;
+import java.util.*;
 
 public class ConsoleMenu {
     private final Scanner scanner = new Scanner(System.in);
@@ -21,7 +22,7 @@ public class ConsoleMenu {
         while (running) {
             printMenu();
             try {
-            int option = Integer.parseInt(scanner.nextLine());
+                int option = Integer.parseInt(scanner.nextLine());
 
             switch (option) {
                 case 1 -> createOrder();
@@ -123,11 +124,23 @@ public class ConsoleMenu {
     }
 
     private PaymentMethod createGiftCardPayment() {
-        System.out.println("Enter code: ");
-        String code = scanner.nextLine();
-        System.out.println("Enter balance: ");
-        double balance = Double.parseDouble(scanner.nextLine());
-        return PaymentMethodFactory.createGiftCardPayment(code, balance);
+        List<GiftCardPayment> cards = List.of(
+                new GiftCardPayment("team500", 500),
+                new GiftCardPayment("team800", 800),
+                new GiftCardPayment("team1000", 1000)
+        );
+        while (true) {
+            System.out.println("Enter code: ");
+            String code = scanner.nextLine();
+            GiftCardPayment selectedCard = cards.stream()
+                    .filter(card -> card.getCode().equalsIgnoreCase(code))
+                    .findFirst()
+                    .orElse(null);
+            if (selectedCard != null) {
+                return selectedCard;
+            }
+            System.out.println("there is no card with that code");
+        }
     }
 
     private PaymentMethod createCryptoPayment() {
@@ -150,18 +163,18 @@ public class ConsoleMenu {
                 3. no discount
                 """);
         try {
-        int choose = Integer.parseInt(scanner.nextLine());
-                Discount selectedDiscount = switch (choose) {
-                    case 1 -> new PercentageDiscount("SALE10", 10);
-                    case 2 -> new FixedAmountDiscount("TEAM20", 20);
-                    case 3 -> new NoDiscount();
-                    default -> throw new IllegalArgumentException();
-                };
-                currentOrder.applyDiscount(selectedDiscount);
-                System.out.println("the price after discount is: " + currentOrder.calculateTotal());
-            } catch (IllegalArgumentException e) {
-                System.out.println("Please enter the number between 1 and 3");
-            }
+            int choose = Integer.parseInt(scanner.nextLine());
+            Discount selectedDiscount = switch (choose) {
+                case 1 -> new PercentageDiscount("SALE10", 10);
+                case 2 -> new FixedAmountDiscount("TEAM20", 20);
+                case 3 -> new NoDiscount();
+                default -> throw new IllegalArgumentException();
+            };
+            currentOrder.applyDiscount(selectedDiscount);
+            System.out.println("the price after discount is: " + currentOrder.calculateTotal());
+        } catch (IllegalArgumentException e) {
+            System.out.println("Please enter the number between 1 and 3");
+        }
     }
 
     private void printMenu(){
