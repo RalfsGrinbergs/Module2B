@@ -7,7 +7,9 @@ import org.example.payment.PaymentMethod;
 import org.example.payment.PaymentMethodFactory;
 import org.example.payment.PaymentProcessor;
 
-import java.util.*;
+import java.util.List;
+import java.util.Scanner;
+
 
 public class ConsoleMenu {
     private final Scanner scanner = new Scanner(System.in);
@@ -131,7 +133,9 @@ public class ConsoleMenu {
         );
         while (true) {
             System.out.println("Enter code: ");
+            System.out.println("You have cards : team500, team800, team1000");
             String code = scanner.nextLine();
+
             GiftCardPayment selectedCard = cards.stream()
                     .filter(card -> card.getCode().equalsIgnoreCase(code))
                     .findFirst()
@@ -141,6 +145,7 @@ public class ConsoleMenu {
             }
             System.out.println("there is no card with that code");
         }
+
     }
 
     private PaymentMethod createCryptoPayment() {
