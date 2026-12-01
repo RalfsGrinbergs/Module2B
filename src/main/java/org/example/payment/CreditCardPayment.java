@@ -5,11 +5,13 @@ import org.example.model.PaymentResult;
 public class CreditCardPayment extends PaymentMethod {
     private final String cardNumber;
     private final String cardHolderName;
+    private final double balance;
 
-    public CreditCardPayment(String cardNumber, String cardHolderName) {
+    public CreditCardPayment(String cardNumber, String cardHolderName, double balance) {
         super("CreditCard");
         this.cardNumber = cardNumber;
         this.cardHolderName = cardHolderName;
+        this.balance = balance;
     }
 
     @Override
