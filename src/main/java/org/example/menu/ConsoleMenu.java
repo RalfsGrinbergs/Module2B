@@ -1,17 +1,19 @@
 package org.example.menu;
+
 import org.example.config.AppConfig;
-import org.example.model.Discount;
-import org.example.model.NoDiscount;
-import org.example.model.PercentageDiscount;
-import org.example.model.FixedAmountDiscount;
-import org.example.model.PaymentResult;
+import org.example.model.Item;
 import org.example.model.Order;
 import org.example.model.OrderItem;
+import org.example.model.PaymentResult;
+import org.example.model.Discount;
+import org.example.model.PercentageDiscount;
+import org.example.model.FixedAmountDiscount;
+import org.example.model.NoDiscount;
 import org.example.payment.PaymentMethod;
 import org.example.payment.PaymentMethodFactory;
 import org.example.payment.PaymentProcessor;
 
-
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -26,11 +28,15 @@ public class ConsoleMenu {
             PaymentMethodFactory.createCreditCardPayment("55739204820294", "User", 1000000),
             PaymentMethodFactory.createPaypalPayment("user@gmail.com", 1000000)
     );
-    private static final List<OrderItem> availableItems = List.of(
-            new OrderItem("PC", 300, 1),
-            new OrderItem("Playstation", 500, 1),
-            new OrderItem("Xbox", 400, 1)
+    private static final Item PC = new Item("PC", 300);
+    private static final Item PLAY_STATION = new Item("PlayStation", 400);
+    private static final Item XBOX_360 = new Item("Xbox", 250);
+    private static List<Order> ORDER_HISTORY = new ArrayList<>();
+
+    private static final List<Item> AVAILABLE_ITEMS = List.of(
+            PC, PLAY_STATION, XBOX_360
     );
+
     public void start() {
         AppConfig config = AppConfig.getInstance();
         System.out.println("Welcome to " + config.getApplicationName());
@@ -43,6 +49,7 @@ public class ConsoleMenu {
                 switch (choice) {
                     case 1 -> orderMenu();
                     case 2 -> running = false;
+                    case 3 -> orderHistoryMenu();
 
                 }
             } catch (NumberFormatException e) {
@@ -63,22 +70,22 @@ public class ConsoleMenu {
         for (OrderItem item : currentOrder.getItems()) {
             System.out.println("- " + item);
         }
-        System.out.println("Total: " + currentOrder.calculateTotal());
+
+        System.out.println("Discount is: " + currentOrder.getDiscount() + " , Total after it: " + currentOrder.calculateTotal());
     }
 
     private void mainMenu() {
         System.out.println("""
                 1. Create order
                 2. Exit
+                3. Order History
                 """);
     }
 
     private void orderMenu() {
         System.out.println("Customer name:");
         String customerName = scanner.nextLine();
-        currentOrder = Order.builder()
-                .customerName(customerName)
-                .build();
+        currentOrder = new Order(customerName);
         System.out.println("Order created for " + customerName);
         while (true) {
             try {
@@ -109,6 +116,9 @@ public class ConsoleMenu {
                     }
                     case 4: {
                         paymentMenu();
+                        if (currentOrder == null) {
+                            return;
+                        }
                         break;
                     }
                     case 5: {
@@ -123,8 +133,8 @@ public class ConsoleMenu {
     }
 
     private void itemMenu() {
-            while (true) {
-                try {
+        while (true) {
+            try {
                 System.out.println("""
                         Select items:
                         1. PC
@@ -132,22 +142,37 @@ public class ConsoleMenu {
                         3. Xbox
                         4. Exit
                         """);
-                int choice = Integer.parseInt(scanner.nextLine());
-                if (choice < 1 || choice > 4) {
-                    System.out.println("please enter number between 1 and 4");
+                String choice = scanner.nextLine();
+                if (choice == null || choice.isEmpty()) {
+                    System.out.println("please enter a valid option");
                     continue;
                 }
-                if (choice == 4) {
+                if (choice.equalsIgnoreCase("exit")) {
                     break;
                 }
 
-                OrderItem choosedItem = availableItems.get(choice - 1);
-                currentOrder.addItem(choosedItem);
+                Item chosenItem = itemAvailable(choice);
+
+                if (chosenItem == null) {
+                    System.out.println(choice + " is not available on the list");
+                    continue;
+                }
+                System.out.println("choose quantity for " + choice);
+                int itemCount = Integer.parseInt(scanner.nextLine().trim());
+                currentOrder.addItem(new OrderItem(chosenItem, itemCount));
                 System.out.println("Item added to order");
-            }catch(NumberFormatException e) {
-                    System.out.println("please etner the number");
+            } catch (NumberFormatException e) {
+                System.out.println("please enter the number");
+            }
         }
-        }
+    }
+
+    private static Item itemAvailable(String itemName) {
+        return AVAILABLE_ITEMS.stream()
+                .filter(item -> item.getName().equalsIgnoreCase(itemName))
+                .findFirst().orElseGet(
+                        () -> null
+                );
     }
 
     private void discountMenu() {
@@ -165,8 +190,8 @@ public class ConsoleMenu {
             try {
                 int choose = Integer.parseInt(scanner.nextLine());
                 Discount selectedDiscount = switch (choose) {
-                    case 1 -> new PercentageDiscount("SALE10", 10);
-                    case 2 -> new FixedAmountDiscount("TEAM20", 20);
+                    case 1 -> new PercentageDiscount("PERCENTAGE", 10);
+                    case 2 -> new FixedAmountDiscount("FIXED", 20);
                     case 3 -> new NoDiscount();
                     default -> throw new IllegalArgumentException();
                 };
@@ -180,8 +205,8 @@ public class ConsoleMenu {
     }
 
     private void paymentMenu() {
-            while (true) {
-                try {
+        while (true) {
+            try {
                 System.out.println("""
                         Select payment method:
                         1. Crypto
@@ -192,7 +217,7 @@ public class ConsoleMenu {
                         """);
                 int choice = Integer.parseInt(scanner.nextLine());
                 if (choice < 1 || choice > 5) {
-                    System.out.println("please enter thje number between 1 and 5");
+                    System.out.println("please enter the number between 1 and 5");
                     continue;
                 }
                 if (choice == 5) {
@@ -201,10 +226,33 @@ public class ConsoleMenu {
                 PaymentMethod paymentMethod = paymentMethods.get(choice - 1);
                 PaymentResult result = paymentProcessor.process(currentOrder, paymentMethod);
                 System.out.println(result.getMessage());
+                if (!result.isSuccessful()) {
+                    break;
+                }
+                if (currentOrder.isPaid()) {
+                    ORDER_HISTORY.add(currentOrder);
+                }
+                currentOrder = null;
                 break;
-            } catch(NumberFormatException e) {
-                    System.out.println("please enter the number");
+            } catch (NumberFormatException e) {
+                System.out.println("please enter the number");
+            }
         }
+    }
+
+    private void orderHistoryMenu() {
+        boolean running = true;
+        while (running) {
+            System.out.println("""
+                    Select what you want to do:
+                    1. See your order history
+                    2. Exit""");
+            int choice = Integer.parseInt(scanner.nextLine());
+            switch (choice) {
+                case 1 -> System.out.println(ORDER_HISTORY);
+                case 2 -> running = false;
+                default -> System.out.println("please enter the number between 1 and 2");
+            }
         }
     }
 }

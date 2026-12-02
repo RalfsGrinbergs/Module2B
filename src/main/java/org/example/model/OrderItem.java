@@ -1,31 +1,21 @@
 package org.example.model;
 
+import lombok.Getter;
+
+@Getter
 public class OrderItem {
-    private final String name;
-    private final double price;
+    private final Item item;
     private final int quantity;
-
-    public OrderItem(String name, double price, int quantity) {
-        this.name = name;
-        this.price = price;
+    private final double price;
+    public OrderItem(Item item, int quantity) {
+        this.item = item;
         this.quantity = quantity;
-    }
-
-    public double calculateTotal(){
-        return price * quantity;
+        price = item.getPrice() * quantity;
     }
 
     @Override
-    public String toString(){
-        return name + " x" + quantity + " = " + calculateTotal();
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public double getPrice() {
-        return price;
+    public String toString() {
+        return "Item: " + item + ", quantity: " + quantity + ", totalPrice: " + price;
     }
 }
 
