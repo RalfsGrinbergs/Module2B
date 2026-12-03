@@ -1,69 +1,56 @@
 package org.example.model;
 
+import lombok.Getter;
+import lombok.ToString;
+
 import java.util.ArrayList;
 import java.util.List;
-
+@Getter
 public class Order {
     private final String customerName;
-    private final List<OrderItem> items;
+    private List<OrderItem> items;
     private OrderStatus status;
+    private double totalPrice;
     private Discount discount = new NoDiscount();
 
-    public Order(Builder builder) {
-        this.customerName = builder.customerName;
-        this.items = builder.items;
+    public Order(String customerName) {
+        this.customerName = customerName;
         this.status = OrderStatus.NEW;
+        this.totalPrice = 0;
+        this.items = new ArrayList<>();
     }
 
-    public void addItem(OrderItem item){
-        // TODO: prevent adding items if order is already paid
+    public void addItem(OrderItem item) {
+        if (status == OrderStatus.PAID) {
+            System.out.println("The order is already paid");
+            return;
+        }
         items.add(item);
+        totalPrice += item.getPrice();
     }
 
-    public double calculateTotal(){
-        // TODO: calculate total from all order items (including discounts)
-        return 0;
-    }
-
-    public void markAsPaid(){
-        // TODO: validate order is not empty
+    public void markAsPaid() {
+        if (items.isEmpty()) {
+            System.out.println("There is no items in this order");
+            return;
+        }
         this.status = OrderStatus.PAID;
     }
 
-    public void applyDiscount(Discount discount){
+    public void applyDiscount(Discount discount) {
         this.discount = discount;
     }
 
-    public boolean isPaid(){
+    public boolean isPaid() {
         return this.status == OrderStatus.PAID;
     }
 
-    public List<OrderItem> getItems() {
-        return items;
+    public double calculateTotal(){
+        return discount.apply(totalPrice);
     }
-    public String getCustomerName() {
-        return customerName;
-    }
-    public OrderStatus getStatus() {
-        return status;
-    }
-    public static Builder builder(){
-        return new Builder();
-    }
-    public static class Builder{
-        private String customerName;
-        private List<OrderItem> items = new ArrayList<>();
-        public Builder customerName(String customerName){
-            this.customerName = customerName;
-            return this;
-        }
-        public Builder addItem(OrderItem item){
-            this.items.add(item);
-            return this;
-        }
-        public Order build(){
-            // TODO: validate customerName
-            return new Order(this);
-        }
+
+    @Override
+    public String toString() {
+        return "customerName='" + customerName + ", items=" + items + ", status=" + status + ", totalPrice=" + totalPrice + ", discount=" + discount + '}';
     }
 }

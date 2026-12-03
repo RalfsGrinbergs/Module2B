@@ -7,6 +7,7 @@ public abstract class PaymentMethod {
     protected PaymentMethod(String providerName){
         this.providerName = providerName;
     }
+
     public PaymentResult pay(double amount){
         if (amount <= 0){
             return new  PaymentResult(false, "Amount must be greater than zero.");
@@ -15,6 +16,7 @@ public abstract class PaymentMethod {
     }
 
     protected abstract PaymentResult processPayment(double amount);
+
     public String getProviderName() {
         return providerName;
     }
